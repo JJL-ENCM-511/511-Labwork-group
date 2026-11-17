@@ -100,7 +100,7 @@ int32_t integral_accumulator = 0;
 void timer_init(void) {
     //TMR2 0; 
     TMR2 = 0x00;
-    PR2 = TIMER_PERIOD
+    PR2 = TIMER_PERIOD;
     //TCKPS 1:1; T32 16 Bit; TON enabled; TSIDL disabled; TCS FOSC/2; TECS SOSC; TGATE disabled; 
     T2CON = 0x8000;
 
@@ -122,7 +122,26 @@ void timer_init(void) {
  *   There is no NVCFG field. NVCFG0 = 1 would make RA1 itself the negative reference.
  */
 void ADC_init(void) {
+    AD1CON1 = 0x0000;
+    AD1CON1bits.MODE12 = 1;   // 1 = 12-bit mode (0 = 10-bit mode)
+    AD1CON1bits.FORM = 0b00;  // Unsigned decimal, right-justified
+    AD1CON1bits.SSRC = 0b0111;// Auto-convert after SAMC sample time
+    AD1CON1bits.ASAM = 0;     // Manual sampling start (set SAMP = 1 to begin)
 
+    AD1CON2 = 0x0000;
+    AD1CON2bits.PVCFG = 0b00; // VR+ = AVDD
+    AD1CON2bits.NVCFG0 = 0;   // VR- = AVSS
+
+    AD1CON3 = 0x0000;
+    AD1CON3bits.ADRC = 0;     // Use system clock (TCY)
+    AD1CON3bits.SAMC = 16;    // Auto-sample time = 16 * TAD
+    AD1CON3bits.ADCS = 2;     // TAD = (2 + 1) * TCY = 3 * TCY
+
+    AD1CHS = 0x0000;
+    AD1CHSbits.CH0SA = 0b00000; // Positive input = AN0
+    AD1CHSbits.CH0NA = 0b000;   // Negative input = AVSS
+
+    AD1CON1bits.ADON = 1;
 }
 
 /* ADC_read()
@@ -135,7 +154,10 @@ void ADC_init(void) {
  *   previous conversion, and polling it without clearing it first can return the old result.
  */
 uint16_t ADC_read(void) {
-    return 0;   // replace with your reading
+    AD1CON1bits.DONE = 0;     // Ensure status flag is clear
+    AD1CON1bits.SAMP = 1;     // Start sampling (auto-converts after SAMC TADs)
+    while (!AD1CON1bits.DONE);// Wait until conversion completes (DONE == 1)
+    return ADC1BUF0;          // Return 12-bit digital result (0 to 4095)
 }
 
 /* set_pwm()
@@ -144,7 +166,9 @@ uint16_t ADC_read(void) {
  *   register so a runaway controller can never exceed the safe duty cycle.
  */
 void set_pwm(int32_t duty) {
-
+    if (duty > PWM_DUTY_MAX) OC1R = PWM_DUTY_MAX;
+    else if (duty < PWM_DUTY_MIN) OC1R = PWM_DUTY_MIN;
+    else OC1R = duty;
 }
 
 /* _T2Interrupt()
@@ -241,6 +265,7 @@ void main(void) {
     ANSELAbits.ANSA1  = 1;        // ...except RA1/AN1 = analog input (REQUIRED for the ADC)
     TRISAbits.TRISA1  = 1;        // RA1 as input  (ADC feedback)
     TRISBbits.TRISB13 = 0;        // RB13 as output (PWM)
+    TRISBbits.TRISB5 = 0;         // RB5 as output (debug pwm)
 
     timer_init();
     ADC_init();
@@ -251,7 +276,7 @@ void main(void) {
             int32_t measured = get_ADC_voltage_Q8();          // SENSE   (provided wrapper, your ADC_read)
             int32_t error    = REFERENCE - measured;          // COMPARE (provided)
             update_accumulator(error);                        // integral_accumulator is updated here
-
+            LATBbits.LATB5 ^= 1;                              // Toggle debug pwm
             // TODO: build the two halves of the PI control signal, each from its own gain:
             //   K_P applied to the error, K_I applied to integral_accumulator. Both halves
             //   stay in Q8 here - set_control_signals() does the single shift back out of Q8.
