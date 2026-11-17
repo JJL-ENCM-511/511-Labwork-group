@@ -26,6 +26,7 @@
  */
 
 #define FCY 4000000UL // 4 MHz instruction clock (Fcy)
+#define TCY 1/FCY
 
 #include <xc.h>
 #include <libpic30.h>
@@ -97,7 +98,15 @@ int32_t integral_accumulator = 0;
  *   Vector Details), which lists the IFS/IEC/IPC bits for Timer2.
  */
 void timer_init(void) {
+    //TMR2 0; 
+    TMR2 = 0x00;
+    PR2 = TIMER_PERIOD
+    //TCKPS 1:1; T32 16 Bit; TON enabled; TSIDL disabled; TCS FOSC/2; TECS SOSC; TGATE disabled; 
+    T2CON = 0x8000;
 
+    IPC1bits.T2IP = 6; // set interrupt priority
+    IFS0bits.T2IF = 0;
+    IEC0bits.T2IE = 1;
 }
 
 /* ADC_init()
@@ -144,7 +153,8 @@ void set_pwm(int32_t duty) {
  *   interrupt in hardware. Nothing else (see the ISR rules in the handout).
  */
 void __attribute__((interrupt, no_auto_psv)) _T2Interrupt(void) {
-
+    timer_flag = 1;
+    IFS0bits.T2IF = 0;
 }
 
 
