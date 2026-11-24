@@ -51,7 +51,7 @@
 
 // A voltage divider scales the converter output down to the ADC range, so that
 // MAX_OUTPUT_VOLTS at the output reads as ADC_MAX_VOLTS at the ADC pin.
-#define TARGET_OUTPUT_VOLTS 12   // voltage we want the boost converter to produce
+#define TARGET_OUTPUT_VOLTS 13   // voltage we want the boost converter to produce
 #define MAX_OUTPUT_VOLTS    25   // output voltage that maps to a full-scale reading
 
 // Controller setpoint, in the same units the loop measures in:
@@ -69,14 +69,14 @@
 
 // PI controller gains
 #define K_P 100   // proportional gain (you tune this in Part 2)
-#define K_I 400   // integral gain (you tune this in Part 2)
+#define K_I 10   // integral gain (you tune this in Part 2)
 
 // PWM related variables
 #define PWM_PERIOD   399   // OC1RS: PWM period -> 4 MHz / (399 + 1) = 10 kHz
 #define PWM_DUTY_MAX 320   // clamp duty cycle to 80% (320 / 400)
 #define PWM_DUTY_MIN 0
 
-#define INTEGRATOR_MAX 0
+#define INTEGRATOR_MAX 3633315L
 
 /* ---------- Shared globals ---------- */
 
@@ -232,7 +232,7 @@ void update_accumulator(int32_t error) {
  */
 void set_control_signals(int32_t proportional_action, int32_t integral_action) {
     int32_t sum = proportional_action + integral_action;
-    int32_t out = sum >> 8; // get rid of 256 factor
+    int32_t out = sum >> FRAC_BITS; // get rid of 256 factor
     set_pwm(out);
     return;
 }
@@ -298,8 +298,8 @@ void main(void) {
             //   scaling here. Scale first and shift second: a right shift throws the low
             //   bits away for good, so shifting before you scale costs you resolution you
             //   cannot get back. Watch the int32 range when you do (see the handout).
-            int32_t proportional_action = 0;   // TODO: replace
-            int32_t integral_action     = 0;   // TODO: replace
+            int32_t proportional_action = K_P * error;   // TODO: replace
+            int32_t integral_action     = (K_I * integral_accumulator);   // TODO: replace
 
             set_control_signals(proportional_action, integral_action); // PI ACTION (you write) -> set_pwm()
             timer_flag = 0;
