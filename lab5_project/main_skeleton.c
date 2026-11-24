@@ -76,6 +76,8 @@
 #define PWM_DUTY_MAX 320   // clamp duty cycle to 80% (320 / 400)
 #define PWM_DUTY_MIN 0
 
+#define INTEGRATOR_MAX 0
+
 /* ---------- Shared globals ---------- */
 
 // Set by the Timer2 ISR, cleared by main(): "a new control tick is due."
@@ -203,8 +205,15 @@ void __attribute__((interrupt, no_auto_psv)) _T2Interrupt(void) {
  *   overflows to 0. Write (384L << 13) or cast to int32_t for anything above 32767.
  */
 void update_accumulator(int32_t error) {
-    
-
+    integral_accumulator += error;
+    if (integral_accumulator > INTEGRATOR_MAX)
+    {
+        integral_accumulator = INTEGRATOR_MAX;
+    }
+    else if (integral_accumulator < 0){
+        integral_accumulator = 0;
+    }
+    return;
 }
 
 /* set_control_signals()
@@ -222,7 +231,10 @@ void update_accumulator(int32_t error) {
  *   Work out the shift amount yourself (see the "fixed-point" section of the handout).
  */
 void set_control_signals(int32_t proportional_action, int32_t integral_action) {
-
+    int32_t sum = proportional_action + integral_action;
+    int32_t out = sum >> 8; // get rid of 256 factor
+    set_pwm(out);
+    return;
 }
 
 
