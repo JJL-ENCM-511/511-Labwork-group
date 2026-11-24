@@ -138,7 +138,7 @@ void ADC_init(void) {
     AD1CON3bits.ADCS = 2;     // TAD = (2 + 1) * TCY = 3 * TCY
 
     AD1CHS = 0x0000;
-    AD1CHSbits.CH0SA = 0b00000; // Positive input = AN0
+    AD1CHSbits.CH0SA = 0b00001; // Positive input = AN1
     AD1CHSbits.CH0NA = 0b000;   // Negative input = AVSS
 
     AD1CON1bits.ADON = 1;
@@ -203,6 +203,7 @@ void __attribute__((interrupt, no_auto_psv)) _T2Interrupt(void) {
  *   overflows to 0. Write (384L << 13) or cast to int32_t for anything above 32767.
  */
 void update_accumulator(int32_t error) {
+    
 
 }
 
