@@ -68,15 +68,15 @@
 #define TIMER_PERIOD     ((4000000 / SAMPLE_RATE_HZ) - 1)    // PR2 value at Fcy = 4 MHz
 
 // PI controller gains
-#define K_P 100   // proportional gain (you tune this in Part 2)
-#define K_I 10   // integral gain (you tune this in Part 2)
+#define K_P 250   // proportional gain (you tune this in Part 2)
+#define K_I 20   // integral gain (you tune this in Part 2)
 
 // PWM related variables
 #define PWM_PERIOD   399   // OC1RS: PWM period -> 4 MHz / (399 + 1) = 10 kHz
 #define PWM_DUTY_MAX 320   // clamp duty cycle to 80% (320 / 400)
 #define PWM_DUTY_MIN 0
 
-#define INTEGRATOR_MAX 3633315L
+#define INTEGRATOR_MAX 1845494L
 
 /* ---------- Shared globals ---------- */
 
